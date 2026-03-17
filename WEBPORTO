@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS TRADING SYSTEM v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cyan:    #00f5ff;
+  --cyan2:   #00bcd4;
+  --green:   #00ff9f;
+  --red:     #ff2d55;
+  --yellow:  #ffe600;
+  --bg:      #020a0f;
+  --bg2:     #030e15;
+  --panel:   rgba(0,20,35,0.85);
+  --panel2:  rgba(0,245,255,0.03);
+  --border:  rgba(0,245,255,0.15);
+  --border2: rgba(0,245,255,0.35);
+  --text:    #c8f0ff;
+  --muted:   #3a6a7a;
+  --glow:    0 0 20px rgba(0,245,255,0.4);
+  --glow2:   0 0 40px rgba(0,245,255,0.2);
+  --red-glow:0 0 20px rgba(255,45,85,0.4);
+  --grn-glow:0 0 20px rgba(0,255,159,0.4);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden;cursor:none}
+
+/* CURSOR */
+.cursor{position:fixed;width:10px;height:10px;border:2px solid var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:var(--glow);transition:transform .1s}
+.cursor-trail{position:fixed;width:30px;height:30px;border:1px solid rgba(0,245,255,.25);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:all .18s ease}
+.cursor.big{transform:translate(-50%,-50%) scale(2)}
+
+/* BG CANVAS */
+#bgc{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* SCANLINES */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);pointer-events:none;z-index:1;animation:sc 10s linear infinite}
+@keyframes sc{0%{background-position:0 0}100%{background-position:0 100px}}
+
+/* SWEEP */
+body::after{content:'';position:fixed;top:-200px;left:0;right:0;height:200px;background:linear-gradient(transparent,rgba(0,245,255,.018),transparent);pointer-events:none;z-index:2;animation:sw 8s linear infinite}
+@keyframes sw{to{top:100%}}
+
+.app{position:relative;z-index:3;max-width:1400px;margin:0 auto;padding:0 20px}
+
+/* ─── HEADER ─── */
+header{position:sticky;top:0;z-index:100;background:rgba(2,10,15,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border2);box-shadow:0 4px 40px rgba(0,245,255,.08)}
+.hud{display:flex;align-items:stretch;height:58px;overflow:hidden}
+.hud-logo{display:flex;align-items:center;padding:0 22px;border-right:1px solid var(--border);flex-shrink:0;background:linear-gradient(90deg,rgba(0,245,255,.06),transparent)}
+.logo-name{font-family:'Orbitron',sans-serif;font-weight:900;font-size:1.05rem;letter-spacing:.2em;color:var(--cyan);text-shadow:var(--glow)}
+.logo-ver{font-size:.48rem;color:var(--muted);letter-spacing:.2em;display:block;margin-top:2px}
+.hud-mid{flex:1;display:flex;align-items:center;justify-content:center;gap:28px;padding:0 20px}
+.hud-stat{display:flex;flex-direction:column;align-items:center;gap:1px}
+.hud-lbl{font-size:.5rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase}
+.hud-val{font-family:'Orbitron',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.03em}
+.hud-sep{width:1px;height:28px;background:var(--border);align-self:center}
+.hud-right{display:flex;align-items:center;border-left:1px solid var(--border)}
+.hbtn{height:100%;padding:0 18px;background:transparent;border:none;border-right:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;cursor:none;transition:all .2s;position:relative;overflow:hidden}
+.hbtn::after{content:'';position:absolute;inset:0;background:rgba(0,245,255,.05);opacity:0;transition:opacity .2s}
+.hbtn:hover{color:var(--cyan)}
+.hbtn:hover::after{opacity:1}
+.live-wrap{display:flex;align-items:center;gap:8px;padding:0 18px;flex-shrink:0}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:var(--grn-glow);animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.ltxt{font-size:.58rem;color:var(--green);letter-spacing:.2em;text-transform:uppercase}
+
+/* ─── SETTINGS ─── */
+.cfg-panel{display:none;background:rgba(2,10,18,.98);border-bottom:1px solid var(--border2);padding:14px 0;backdrop-filter:blur(20px)}
+.cfg-panel.open{display:block}
+.cfg-inner{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.cfg-lbl{font-size:.58rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.cfg-inp{background:rgba(0,245,255,.04);border:1px solid var(--border);color:var(--cyan);padding:5px 10px;font-family:'Share Tech Mono',monospace;font-size:.72rem;border-radius:2px;width:110px;cursor:none;transition:all .2s}
+.cfg-inp:focus{outline:none;border-color:var(--cyan);box-shadow:var(--glow);background:rgba(0,245,255,.08)}
+.cfg-inp option{background:#020a0f}
+input[type="color"].cfg-clr{width:30px;height:28px;border:1px solid var(--border);border-radius:2px;cursor:none;padding:2px;background:transparent}
+
+/* ─── MAIN ─── */
+main{padding:22px 0 60px}
+
+/* ─── PANELS ─── */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:2px;position:relative;overflow:hidden;transition:border-color .3s;margin-bottom:14px}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.4;transition:opacity .3s}
+.panel:hover{border-color:rgba(0,245,255,.28)}
+.panel:hover::before{opacity:.8}
+/* corners */
+.c{position:absolute;width:10px;height:10px;border-color:var(--cyan);border-style:solid;opacity:.55}
+.c-tl{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.c-tr{top:-1px;right:-1px;border-width:2px 2px 0 0}
+.c-bl{bottom:-1px;left:-1px;border-width:0 0 2px 2px}
+.c-br{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border)}
+.ptitle{font-family:'Orbitron',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--cyan)}
+.pb{padding:18px 20px}
+
+/* ─── STATS GRID ─── */
+.sg{display:grid;gap:12px;margin-bottom:12px}
+.sg4{grid-template-columns:repeat(4,1fr)}
+.sc{background:var(--panel);border:1px solid var(--border);border-radius:2px;padding:14px 16px;position:relative;overflow:hidden;transition:all .3s;animation:fiu .5s ease both}
+@keyframes fiu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.sc:nth-child(1){animation-delay:.05s}.sc:nth-child(2){animation-delay:.1s}.sc:nth-child(3){animation-delay:.15s}.sc:nth-child(4){animation-delay:.2s}
+.sc:nth-child(5){animation-delay:.25s}.sc:nth-child(6){animation-delay:.3s}.sc:nth-child(7){animation-delay:.35s}.sc:nth-child(8){animation-delay:.4s}
+.sc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity .3s}
+.sc:hover{border-color:rgba(0,245,255,.3);transform:translateY(-2px)}
+.sc:hover::after{opacity:.5}
+.sc-bg{position:absolute;bottom:-10px;right:6px;font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;opacity:.025;color:var(--cyan);pointer-events:none;line-height:1}
+.slbl{font-size:.52rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.slbl::before{content:'//';color:var(--cyan);opacity:.4;font-size:.55rem}
+.sval{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:700;line-height:1;letter-spacing:-.02em;transition:all .4s}
+.sval.pos{color:var(--green);text-shadow:var(--grn-glow)}
+.sval.neg{color:var(--red);text-shadow:var(--red-glow)}
+.sval.cy{color:var(--cyan);text-shadow:var(--glow)}
+.ssub{font-size:.58rem;color:var(--muted);margin-top:5px;letter-spacing:.04em}
+.prog{height:3px;background:rgba(0,245,255,.07);border-radius:2px;margin-top:7px;overflow:hidden}
+.prog-f{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--cyan2),var(--green));transition:width 1s cubic-bezier(.25,.46,.45,.94);position:relative}
+.prog-f::after{content:'';position:absolute;right:0;top:0;bottom:0;width:5px;background:white;opacity:.7;filter:blur(2px)}
+
+/* ─── CHART ─── */
+.chart-area{position:relative;height:190px}
+canvas#equityChart{width:100%!important;height:190px!important}
+.chart-ov{position:absolute;top:8px;right:10px;display:flex;flex-direction:column;gap:4px}
+.ctag{font-size:.55rem;color:var(--muted);background:rgba(0,10,20,.85);padding:3px 8px;border:1px solid var(--border);border-radius:2px;letter-spacing:.1em}
+
+/* ─── FORM ─── */
+.fg{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.fgrp{display:flex;flex-direction:column;gap:4px}
+.flbl{font-size:.52rem;color:var(--muted);letter-spacing:.18em;text-transform:uppercase;padding-left:1px}
+.fi,.fs{background:rgba(0,245,255,.03);border:1px solid var(--border);color:var(--text);padding:8px 11px;font-family:'Share Tech Mono',monospace;font-size:.76rem;border-radius:2px;transition:all .2s;width:100%;cursor:none;letter-spacing:.04em}
+.fi:focus,.fs:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,245,255,.18),inset 0 0 10px rgba(0,245,255,.03);background:rgba(0,245,255,.06);color:var(--cyan)}
+.fs option{background:#020a0f;color:var(--text)}
+.tags-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:13px}
+.ftag{padding:3px 10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;border-radius:2px;cursor:none;transition:all .2s}
+.ftag:hover{border-color:var(--cyan);color:var(--cyan)}
+.ftag.on{border-color:var(--cyan);background:rgba(0,245,255,.09);color:var(--cyan);box-shadow:0 0 10px rgba(0,245,255,.12)}
+.fn{width:100%;min-height:68px;background:rgba(0,245,255,.03);border:1px solid var(--border);color:var(--text);padding:10px 12px;font-family:'Share Tech Mono',monospace;font-size:.73rem;border-radius:2px;resize:vertical;transition:all .2s;margin-top:13px;cursor:none;line-height:1.7;letter-spacing:.03em}
+.fn:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,245,255,.14);background:rgba(0,245,255,.05)}
+.btn-row{display:flex;align-items:center;gap:9px;margin-top:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;border-radius:2px;cursor:none;transition:all .2s;position:relative;overflow:hidden}
+.btn::before{content:'';position:absolute;inset:0;background:rgba(0,245,255,.05);opacity:0;transition:opacity .2s}
+.btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:hover::before{opacity:1}
+.btn-p{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,.07);box-shadow:0 0 18px rgba(0,245,255,.1),inset 0 0 18px rgba(0,245,255,.03)}
+.btn-p:hover{background:rgba(0,245,255,.14);box-shadow:0 0 28px rgba(0,245,255,.18)}
+.btn-d{border-color:rgba(255,45,85,.35);color:rgba(255,45,85,.55)}
+.btn-d:hover{border-color:var(--red);color:var(--red);box-shadow:0 0 18px rgba(255,45,85,.18)}
+.btn-sm{padding:4px 11px;font-size:.58rem}
+
+/* ─── TABLE ─── */
+.filt-strip{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:13px}
+.filt{padding:4px 13px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;border-radius:2px;cursor:none;transition:all .15s}
+.filt:hover{color:var(--text);border-color:rgba(0,245,255,.3)}
+.filt.on{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,.07)}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;padding:9px 11px;font-size:.52rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;font-family:'Orbitron',sans-serif;font-weight:600}
+tbody tr{border-bottom:1px solid rgba(0,245,255,.04);transition:all .15s;cursor:none}
+tbody tr:hover{background:rgba(0,245,255,.04);border-bottom-color:rgba(0,245,255,.15)}
+tbody td{padding:9px 11px;font-size:.7rem;white-space:nowrap}
+.badge{display:inline-block;padding:2px 7px;border-radius:2px;font-size:.55rem;font-family:'Orbitron',sans-serif;font-weight:700;letter-spacing:.08em}
+.b-lg{background:rgba(0,255,159,.1);color:var(--green);border:1px solid rgba(0,255,159,.25)}
+.b-sh{background:rgba(255,45,85,.1);color:var(--red);border:1px solid rgba(255,45,85,.25)}
+.b-w{background:rgba(0,255,159,.08);color:var(--green);border:1px solid rgba(0,255,159,.2)}
+.b-l{background:rgba(255,45,85,.08);color:var(--red);border:1px solid rgba(255,45,85,.2)}
+.b-be{background:rgba(255,230,0,.08);color:var(--yellow);border:1px solid rgba(255,230,0,.2)}
+.b-pair{font-family:'Orbitron',sans-serif;font-size:.6rem;font-weight:700;color:var(--cyan);letter-spacing:.06em}
+.pp{color:var(--green);font-weight:600;font-family:'Orbitron',sans-serif;font-size:.72rem}
+.np{color:var(--red);font-weight:600;font-family:'Orbitron',sans-serif;font-size:.72rem}
+.tm{color:var(--muted);font-size:.65rem}
+.abt{background:none;border:none;color:var(--muted);cursor:none;padding:2px 6px;border-radius:2px;font-size:.78rem;transition:all .15s;border:1px solid transparent}
+.abt:hover{color:var(--cyan);border-color:var(--border)}
+.abt.del:hover{color:var(--red)}
+.empty{text-align:center;padding:44px 20px;color:var(--muted)}
+.empty-ico{font-size:2.2rem;display:block;margin-bottom:10px;filter:grayscale(.5)}
+.empty-txt{font-size:.7rem;letter-spacing:.1em}
+
+/* ─── MODAL ─── */
+.moverlay{position:fixed;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(8px);z-index:500;display:none;align-items:center;justify-content:center}
+.moverlay.open{display:flex}
+.modal{background:rgba(2,12,20,.99);border:1px solid var(--border2);border-radius:2px;padding:26px;width:90%;max-width:380px;position:relative;animation:min .22s ease;box-shadow:0 0 60px rgba(0,245,255,.12)}
+.modal::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+@keyframes min{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.mtitle{font-family:'Orbitron',sans-serif;font-size:.78rem;color:var(--red);margin-bottom:10px;letter-spacing:.15em}
+.mbody{font-size:.73rem;color:var(--muted);line-height:1.6}
+.mfooter{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+
+/* ─── TOAST ─── */
+.toast{position:fixed;bottom:26px;right:26px;padding:11px 18px;background:rgba(2,12,20,.95);border:1px solid var(--border);border-radius:2px;font-size:.7rem;z-index:600;letter-spacing:.08em;transform:translateX(130%);opacity:0;transition:all .4s cubic-bezier(.34,1.56,.64,1);backdrop-filter:blur(12px);min-width:190px}
+.toast.show{transform:translateX(0);opacity:1}
+.toast.ok{border-color:rgba(0,255,159,.4);color:var(--green);box-shadow:0 0 18px rgba(0,255,159,.1)}
+.toast.err{border-color:rgba(255,45,85,.4);color:var(--red);box-shadow:0 0 18px rgba(255,45,85,.1)}
+
+/* ─── LAYOUT ─── */
+.row2{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+
+/* ─── GLITCH ─── */
+@keyframes glitch{0%,90%,100%{clip-path:none;transform:none}92%{clip-path:polygon(0 5%,100% 5%,100% 10%,0 10%);transform:translateX(-3px)}94%{clip-path:polygon(0 60%,100% 60%,100% 65%,0 65%);transform:translateX(3px)}96%{clip-path:polygon(0 30%,100% 30%,100% 35%,0 35%);transform:translateX(-2px)}}
+.glitch{animation:glitch 5s infinite}
+
+/* ─── COUNT ANIM ─── */
+@keyframes cntUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.ca{animation:cntUp .4s ease}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:rgba(0,245,255,.2);border-radius:2px}
+
+/* RESPONSIVE */
+@media(max-width:900px){.sg4{grid-template-columns:repeat(2,1fr)}.fg{grid-template-columns:1fr 1fr}.row2{grid-template-columns:1fr}.hud-mid{display:none}}
+@media(max-width:560px){.sg4{grid-template-columns:1fr 1fr}.fg{grid-template-columns:1fr 1fr}.sval{font-size:1.1rem}}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="ctrail"></div>
+<canvas id="bgc"></canvas>
+
+<!-- HEADER -->
+<header>
+  <div class="app">
+    <div class="hud">
+      <div class="hud-logo">
+        <div>
+          <div class="logo-name glitch">NEXUS<span style="color:rgba(255,255,255,.25)">_</span>TRADE</div>
+          <span class="logo-ver">FUTURES JOURNAL v2.0 ◆ 30D RECAP</span>
+        </div>
+      </div>
+      <div class="hud-mid">
+        <div class="hud-stat"><span class="hud-lbl">Total P&L</span><span class="hud-val" id="h_pnl" style="color:var(--cyan)">$0.00</span></div>
+        <div class="hud-sep"></div>
+        <div class="hud-stat"><span class="hud-lbl">Win Rate</span><span class="hud-val" id="h_wr" style="color:var(--green)">0%</span></div>
+        <div class="hud-sep"></div>
+        <div class="hud-stat"><span class="hud-lbl">Trades</span><span class="hud-val" id="h_tr" style="color:var(--text)">0</span></div>
+        <div class="hud-sep"></div>
+        <div class="hud-stat"><span class="hud-lbl">Date</span><span class="hud-val" id="h_dt" style="color:var(--muted);font-size:.62rem"></span></div>
+      </div>
+      <div class="hud-right">
+        <button class="hbtn" onclick="exportCSV()">[ EXPORT ]</button>
+        <button class="hbtn" onclick="toggleCfg()">[ CONFIG ]</button>
+        <button class="hbtn btn-d" onclick="openReset()" style="border-right:none;font-size:.6rem">[ RESET ]</button>
+        <div class="live-wrap"><div class="ldot"></div><span class="ltxt">LIVE</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- CONFIG PANEL -->
+<div class="cfg-panel" id="cfgPanel">
+  <div class="app">
+    <div class="cfg-inner">
+      <span style="font-size:.58rem;color:var(--cyan);letter-spacing:.2em">// SYS CONFIG</span>
+      <div style="display:flex;align-items:center;gap:7px"><span class="cfg-lbl">Account</span><input class="cfg-inp" id="s_name" placeholder="My Account" onchange="saveCfg()"></div>
+      <div style="display:flex;align-items:center;gap:7px"><span class="cfg-lbl">Capital ($)</span><input class="cfg-inp" type="number" id="s_cap" placeholder="10000" onchange="saveCfg()"></div>
+      <div style="display:flex;align-items:center;gap:7px"><span class="cfg-lbl">Currency</span><select class="cfg-inp" id="s_cur" onchange="saveCfg()"><option>USD</option><option>IDR</option><option>USDT</option><option>BTC</option></select></div>
+      <div style="display:flex;align-items:center;gap:7px"><span class="cfg-lbl">Accent</span><input type="color" class="cfg-clr" id="s_acc" value="#00f5ff" onchange="applyAccent(this.value);saveCfg()"></div>
+      <div style="display:flex;align-items:center;gap:7px"><span class="cfg-lbl">BG</span><input type="color" class="cfg-clr" id="s_bg" value="#020a0f" onchange="applyBg(this.value);saveCfg()"></div>
+      <button class="btn btn-sm" onclick="toggleCfg()" style="margin-left:auto">[ CLOSE ]</button>
+    </div>
+  </div>
+</div>
+
+<main>
+<div class="app">
+
+  <!-- STATS ROW 1 -->
+  <div class="sg sg4">
+    <div class="sc"><div class="sc-bg">Σ</div><div class="c c-tl"></div><div class="c c-br"></div><div class="slbl">Total P&L</div><div class="sval cy" id="s_pnl">$0.00</div><div class="ssub" id="s_pnl_p">/ 0.00% dari modal</div></div>
+    <div class="sc"><div class="sc-bg">W</div><div class="c c-tl"></div><div class="c c-br"></div><div class="slbl">Win Rate</div><div class="sval pos" id="s_wr">0.0%</div><div class="prog"><div class="prog-f" id="wrbar" style="width:0%"></div></div><div class="ssub" id="s_wl">0W / 0L</div></div>
+    <div class="sc"><div class="sc-bg">N</div><div class="c c-tl"></div><div class="c c-br"></div><div class="slbl">Total Trade</div><div class="sval cy" id="s_tr">0</div><div class="ssub" id="s_dy">0 hari aktif</div></div>
+    <div class="sc"><div class="c c-tl"></div><div class="c c-br"></div><div class="slbl">Modal Saat Ini</div><div class="sval cy" id="s_mc">$0.00</div><div class="ssub" id="s_mc_l">modal awal</div></div>
+  </div>
+
+  <!-- STATS ROW 2 -->
+  <div class="sg sg4">
+    <div class="sc"><div class="c c-tl"></div><div class="slbl">Best Trade</div><div class="sval pos" id="s_best">$0.00</div><div class="ssub" id="s_bestp">—</div></div>
+    <div class="sc"><div class="c c-tl"></div><div class="slbl">Worst Trade</div><div class="sval neg" id="s_wrst">$0.00</div><div class="ssub" id="s_wrstp">—</div></div>
+    <div class="sc"><div class="c c-tl"></div><div class="slbl">Avg RR Ratio</div><div class="sval cy" id="s_rr">0.00</div><div class="ssub">risk-reward aktual</div></div>
+    <div class="sc"><div class="c c-tl"></div><div class="slbl">Profit Factor</div><div class="sval cy" id="s_pf">0.00</div><div class="ssub">gross win / gross loss</div></div>
+  </div>
+
+  <!-- CHART + PAIRS -->
+  <div class="row2">
+    <div class="panel"><div class="c c-tl"></div><div class="c c-tr"></div><div class="c c-bl"></div><div class="c c-br"></div>
+      <div class="ph"><span class="ptitle">// EQUITY CURVE</span><span id="crange" style="font-size:.56rem;color:var(--muted)">NO DATA</span></div>
+      <div class="pb" style="padding-bottom:14px">
+        <div class="chart-area">
+          <canvas id="equityChart"></canvas>
+          <div class="chart-ov"><span class="ctag" id="cHigh">HIGH: —</span><span class="ctag" id="cLow">LOW: —</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel"><div class="c c-tl"></div><div class="c c-br"></div>
+      <div class="ph"><span class="ptitle">// TOP PAIRS</span></div>
+      <div class="pb"><div id="pairsList" style="display:flex;flex-direction:column;gap:7px"><div class="tm" style="font-size:.68rem">Belum ada data...</div></div></div>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div class="panel"><div class="c c-tl"></div><div class="c c-tr"></div><div class="c c-bl"></div><div class="c c-br"></div>
+    <div class="ph">
+      <span class="ptitle" id="fTitle">// NEW TRADE ENTRY</span>
+      <button class="btn btn-sm" onclick="cancelEdit()" id="cancelBtn" style="display:none">[ CANCEL EDIT ]</button>
+    </div>
+    <div class="pb">
+      <div class="fg">
+        <div class="fgrp"><label class="flbl">Tanggal</label><input class="fi" type="date" id="f_date"></div>
+        <div class="fgrp"><label class="flbl">Pair / Symbol</label><input class="fi" type="text" id="f_pair" placeholder="BTC/USDT"></div>
+        <div class="fgrp"><label class="flbl">Direction</label><select class="fs" id="f_dir"><option value="LONG">LONG ▲</option><option value="SHORT">SHORT ▼</option></select></div>
+        <div class="fgrp"><label class="flbl">Leverage</label><input class="fi" type="number" id="f_lev" placeholder="10x" min="1"></div>
+        <div class="fgrp"><label class="flbl">Entry Price</label><input class="fi" type="number" id="f_en" placeholder="0.00" step="any"></div>
+        <div class="fgrp"><label class="flbl">Exit Price</label><input class="fi" type="number" id="f_ex" placeholder="0.00" step="any"></div>
+        <div class="fgrp"><label class="flbl">Size / Lot</label><input class="fi" type="number" id="f_sz" placeholder="0.00" step="any"></div>
+        <div class="fgrp"><label class="flbl">P&L ($)</label><input class="fi" type="number" id="f_pnl" placeholder="0.00" step="any"></div>
+        <div class="fgrp"><label class="flbl">Risk ($)</label><input class="fi" type="number" id="f_risk" placeholder="0.00" step="any"></div>
+        <div class="fgrp"><label class="flbl">RR Aktual</label><input class="fi" type="number" id="f_rr" placeholder="2.5" step="any"></div>
+        <div class="fgrp"><label class="flbl">Hasil</label><select class="fs" id="f_res"><option value="WIN">◆ WIN</option><option value="LOSS">◆ LOSS</option><option value="BE">◆ BREAKEVEN</option></select></div>
+        <div class="fgrp"><label class="flbl">Emosi</label><select class="fs" id="f_emo"><option value="Calm">😌 Calm</option><option value="Confident">💪 Confident</option><option value="FOMO">😰 FOMO</option><option value="Greedy">😈 Greedy</option><option value="Fear">😨 Fear</option><option value="Revenge">🔥 Revenge</option></select></div>
+      </div>
+      <div style="margin-top:13px"><div class="flbl" style="margin-bottom:7px">// SETUP TAGS</div>
+        <div class="tags-row" id="tagsRow">
+          <span class="ftag" onclick="tTag(this)">Breakout</span><span class="ftag" onclick="tTag(this)">Pullback</span><span class="ftag" onclick="tTag(this)">Trend Follow</span><span class="ftag" onclick="tTag(this)">Reversal</span><span class="ftag" onclick="tTag(this)">Scalp</span><span class="ftag" onclick="tTag(this)">Swing</span><span class="ftag" onclick="tTag(this)">News Play</span><span class="ftag" onclick="tTag(this)">S/R</span><span class="ftag" onclick="tTag(this)">Order Block</span><span class="ftag" onclick="tTag(this)">Liquidity</span><span class="ftag" onclick="tTag(this)">EMA Cross</span><span class="ftag" onclick="tTag(this)">FVG</span>
+        </div>
+      </div>
+      <textarea class="fn" id="f_notes" placeholder="// Trade notes — entry reason, market structure, lesson learned..."></textarea>
+      <div class="btn-row">
+        <button class="btn btn-p" onclick="saveTrade()">[ SAVE TRADE ]</button>
+        <button class="btn" onclick="clearForm()">[ CLEAR ]</button>
+        <span style="margin-left:auto;font-size:.56rem;color:var(--muted)" id="editLbl"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY TABLE -->
+  <div class="panel"><div class="c c-tl"></div><div class="c c-tr"></div><div class="c c-bl"></div><div class="c c-br"></div>
+    <div class="ph"><span class="ptitle">// TRADE HISTORY</span><span id="tCount" style="font-size:.58rem;color:var(--muted)">0 RECORDS</span></div>
+    <div class="pb">
+      <div class="filt-strip">
+        <button class="filt on" onclick="setFilter('all',this)">ALL</button>
+        <button class="filt" onclick="setFilter('WIN',this)">WIN</button>
+        <button class="filt" onclick="setFilter('LOSS',this)">LOSS</button>
+        <button class="filt" onclick="setFilter('BE',this)">BE</button>
+        <button class="filt" onclick="setFilter('LONG',this)">LONG</button>
+        <button class="filt" onclick="setFilter('SHORT',this)">SHORT</button>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>#</th><th>DATE</th><th>PAIR</th><th>DIR</th><th>LEV</th><th>ENTRY</th><th>EXIT</th><th>SIZE</th><th>P&L</th><th>RR</th><th>RESULT</th><th>EMOTION</th><th>SETUP</th><th>NOTES</th><th>ACT</th></tr></thead>
+          <tbody id="tBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAILY JOURNAL -->
+  <div class="panel"><div class="c c-tl"></div><div class="c c-br"></div>
+    <div class="ph"><span class="ptitle">// DAILY JOURNAL</span><button class="btn btn-sm btn-p" onclick="saveJournal()">[ SAVE ]</button></div>
+    <div class="pb"><textarea class="fn" id="jNotes" style="min-height:90px" placeholder="// Daily reflection — market overview, what worked, what didn't, tomorrow's plan..."></textarea></div>
+  </div>
+
+</div>
+</main>
+
+<!-- DELETE MODAL -->
+<div class="moverlay" id="delModal">
+  <div class="modal"><div class="c c-tl"></div><div class="c c-br"></div>
+    <div class="mtitle">⚠ CONFIRM DELETE</div>
+    <div class="mbody">Trade ini akan dihapus permanen. Tidak bisa dibatalkan.</div>
+    <div class="mfooter"><button class="btn btn-sm" onclick="closeDelModal()">[ ABORT ]</button><button class="btn btn-sm btn-d" onclick="confirmDel()">[ DELETE ]</button></div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="moverlay" id="rstModal">
+  <div class="modal"><div class="c c-tl"></div><div class="c c-br"></div>
+    <div class="mtitle">⚠ WIPE ALL DATA</div>
+    <div class="mbody">Ini akan menghapus <strong style="color:var(--red)">SEMUA</strong> data trading & jurnal. Tidak bisa dikembalikan!</div>
+    <div class="mfooter"><button class="btn btn-sm" onclick="document.getElementById('rstModal').classList.remove('open')">[ ABORT ]</button><button class="btn btn-sm btn-d" onclick="doReset()">[ WIPE ]</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── CURSOR ─── */
+const cur=document.getElementById('cursor'),ctr=document.getElementById('ctrail');
+let mx=0,my=0,tx=0,ty=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+document.addEventListener('mousedown',()=>cur.classList.add('big'));
+document.addEventListener('mouseup',()=>cur.classList.remove('big'));
+(function animT(){tx+=(mx-tx)*.15;ty+=(my-ty)*.15;ctr.style.left=tx+'px';ctr.style.top=ty+'px';requestAnimationFrame(animT)})();
+
+/* ─── PARTICLE BG ─── */
+const bc=document.getElementById('bgc'),bx=bc.getContext('2d');
+let pts2=[];
+function rszBg(){bc.width=window.innerWidth;bc.height=window.innerHeight}
+rszBg();window.addEventListener('resize',rszBg);
+function mkP(){return{x:Math.random()*bc.width,y:Math.random()*bc.height,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.4+.3,a:Math.random()*.35+.05,life:Math.random()*220+80,age:0,cross:Math.random()>.65}}
+for(let i=0;i<75;i++)pts2.push(mkP());
+function drawBg(){
+  bx.clearRect(0,0,bc.width,bc.height);
+  // Grid
+  bx.strokeStyle='rgba(0,245,255,.022)';bx.lineWidth=1;
+  const gs=55;
+  for(let x=0;x<bc.width;x+=gs){bx.beginPath();bx.moveTo(x,0);bx.lineTo(x,bc.height);bx.stroke()}
+  for(let y=0;y<bc.height;y+=gs){bx.beginPath();bx.moveTo(0,y);bx.lineTo(bc.width,y);bx.stroke()}
+  // Particles
+  pts2.forEach((p,i)=>{
+    p.x+=p.vx;p.y+=p.vy;p.age++;
+    const fade=Math.sin((p.age/p.life)*Math.PI),a=p.a*fade;
+    if(p.cross){
+      bx.strokeStyle=`rgba(0,245,255,${a*.45})`;bx.lineWidth=.5;
+      bx.beginPath();bx.moveTo(p.x-4,p.y);bx.lineTo(p.x+4,p.y);bx.moveTo(p.x,p.y-4);bx.lineTo(p.x,p.y+4);bx.stroke();
+    }else{
+      bx.beginPath();bx.arc(p.x,p.y,p.r,0,Math.PI*2);bx.fillStyle=`rgba(0,245,255,${a})`;bx.fill();
+    }
+    for(let j=i+1;j<pts2.length;j++){
+      const q=pts2[j],d=Math.hypot(p.x-q.x,p.y-q.y);
+      if(d<110){bx.beginPath();bx.moveTo(p.x,p.y);bx.lineTo(q.x,q.y);bx.strokeStyle=`rgba(0,245,255,${.055*(1-d/110)})`;bx.lineWidth=.5;bx.stroke()}
+    }
+    if(p.age>p.life)pts2[i]=mkP();
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+/* ─── STATE ─── */
+let trades=[],cfg={name:'Trading Account',capital:10000,currency:'USD',accent:'#00f5ff',bg:'#020a0f'},journal='',filt='all',editId=null,delId=null,sTags=[];
+
+function save(){localStorage.setItem('nx_t',JSON.stringify(trades));localStorage.setItem('nx_c',JSON.stringify(cfg));localStorage.setItem('nx_j',journal)}
+function load(){
+  try{trades=JSON.parse(localStorage.getItem('nx_t')||'[]')}catch(e){trades=[]}
+  try{cfg={...cfg,...JSON.parse(localStorage.getItem('nx_c')||'{}')} }catch(e){}
+  journal=localStorage.getItem('nx_j')||'';
+}
+
+/* ─── INIT ─── */
+document.addEventListener('DOMContentLoaded',()=>{
+  load();applyAccent(cfg.accent);applyBg(cfg.bg);
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('f_date').value=today;
+  document.getElementById('h_dt').textContent=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase();
+  document.getElementById('s_name').value=cfg.name;
+  document.getElementById('s_cap').value=cfg.capital;
+  document.getElementById('s_cur').value=cfg.currency;
+  document.getElementById('s_acc').value=cfg.accent;
+  document.getElementById('s_bg').value=cfg.bg;
+  document.getElementById('jNotes').value=journal;
+  render();drawChart();
+});
+
+/* ─── CONFIG ─── */
+function toggleCfg(){document.getElementById('cfgPanel').classList.toggle('open')}
+function saveCfg(){
+  cfg.name=document.getElementById('s_name').value||'Trading Account';
+  cfg.capital=parseFloat(document.getElementById('s_cap').value)||10000;
+  cfg.currency=document.getElementById('s_cur').value;
+  cfg.accent=document.getElementById('s_acc').value;
+  cfg.bg=document.getElementById('s_bg').value;
+  save();updateStats();drawChart();
+}
+function applyAccent(c){
+  document.documentElement.style.setProperty('--cyan',c);
+  const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  document.documentElement.style.setProperty('--glow',`0 0 20px rgba(${r},${g},${b},.4)`);
+  document.documentElement.style.setProperty('--glow2',`0 0 40px rgba(${r},${g},${b},.2)`);
+  document.documentElement.style.setProperty('--border',`rgba(${r},${g},${b},.15)`);
+  document.documentElement.style.setProperty('--border2',`rgba(${r},${g},${b},.35)`);
+  document.documentElement.style.setProperty('--panel2',`rgba(${r},${g},${b},.03)`);
+}
+function applyBg(c){document.documentElement.style.setProperty('--bg',c)}
+
+/* ─── TAGS ─── */
+function tTag(el){el.classList.toggle('on');const t=el.textContent;sTags=el.classList.contains('on')?[...sTags,t]:sTags.filter(x=>x!==t)}
+function clearTags(){sTags=[];document.querySelectorAll('#tagsRow .ftag').forEach(t=>t.classList.remove('on'))}
+function loadTags(tags){clearTags();if(!tags)return;document.querySelectorAll('#tagsRow .ftag').forEach(t=>{if(tags.includes(t.textContent)){t.classList.add('on');sTags.push(t.textContent)}})}
+
+/* ─── FORM ─── */
+function clearForm(){
+  ['f_pair','f_lev','f_en','f_ex','f_sz','f_pnl','f_risk','f_rr','f_notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_dir').value='LONG';document.getElementById('f_res').value='WIN';document.getElementById('f_emo').value='Calm';
+  clearTags();
+}
+function cancelEdit(){editId=null;document.getElementById('fTitle').textContent='// NEW TRADE ENTRY';document.getElementById('cancelBtn').style.display='none';document.getElementById('editLbl').textContent='';clearForm()}
+
+function saveTrade(){
+  const date=document.getElementById('f_date').value,pair=document.getElementById('f_pair').value.trim().toUpperCase(),pnl=parseFloat(document.getElementById('f_pnl').value);
+  if(!date||!pair||isNaN(pnl)){showToast('DATE, PAIR & P&L REQUIRED','err');return}
+  const t={id:editId||Date.now().toString(),date,pair,direction:document.getElementById('f_dir').value,leverage:parseFloat(document.getElementById('f_lev').value)||0,entry:parseFloat(document.getElementById('f_en').value)||0,exit:parseFloat(document.getElementById('f_ex').value)||0,size:parseFloat(document.getElementById('f_sz').value)||0,pnl,risk:parseFloat(document.getElementById('f_risk').value)||0,rr:parseFloat(document.getElementById('f_rr').value)||0,result:document.getElementById('f_res').value,emotion:document.getElementById('f_emo').value,setup:[...sTags],notes:document.getElementById('f_notes').value.trim()};
+  if(editId){const i=trades.findIndex(x=>x.id===editId);if(i!==-1)trades[i]=t;showToast('TRADE UPDATED ✓','ok');cancelEdit()}
+  else{trades.push(t);showToast('TRADE SAVED ✓','ok');clearForm()}
+  trades.sort((a,b)=>new Date(b.date)-new Date(a.date));save();render();drawChart();
+}
+
+/* ─── EDIT/DELETE ─── */
+function editTrade(id){
+  const t=trades.find(x=>x.id===id);if(!t)return;editId=id;
+  document.getElementById('f_date').value=t.date;document.getElementById('f_pair').value=t.pair;document.getElementById('f_dir').value=t.direction;
+  document.getElementById('f_lev').value=t.leverage||'';document.getElementById('f_en').value=t.entry||'';document.getElementById('f_ex').value=t.exit||'';
+  document.getElementById('f_sz').value=t.size||'';document.getElementById('f_pnl').value=t.pnl;document.getElementById('f_risk').value=t.risk||'';
+  document.getElementById('f_rr').value=t.rr||'';document.getElementById('f_res').value=t.result;document.getElementById('f_emo').value=t.emotion||'Calm';
+  document.getElementById('f_notes').value=t.notes||'';loadTags(t.setup);
+  document.getElementById('fTitle').textContent='// EDIT TRADE';document.getElementById('cancelBtn').style.display='inline-flex';document.getElementById('editLbl').textContent='ID: '+id;
+  document.querySelector('main').scrollIntoView({behavior:'smooth'});
+}
+function deleteTrade(id){delId=id;document.getElementById('delModal').classList.add('open')}
+function closeDelModal(){document.getElementById('delModal').classList.remove('open');delId=null}
+function confirmDel(){trades=trades.filter(t=>t.id!==delId);save();render();drawChart();closeDelModal();showToast('TRADE DELETED','err')}
+
+/* ─── FILTER ─── */
+function setFilter(f,btn){filt=f;document.querySelectorAll('.filt').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderTable()}
+function getFiltered(){if(filt==='all')return trades;if(['WIN','LOSS','BE'].includes(filt))return trades.filter(t=>t.result===filt);return trades.filter(t=>t.direction===filt)}
+
+/* ─── RENDER ─── */
+function render(){updateStats();renderTable();renderPairs()}
+
+function fmt(n){const sym={USD:'$',IDR:'Rp',USDT:'$',BTC:'₿'}[cfg.currency]||'$';const abs=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return(n<0?'-':'')+sym+abs}
+
+function setV(id,txt,cls){const el=document.getElementById(id);if(!el)return;el.textContent=txt;if(cls!==undefined){el.className='sval '+cls;el.classList.add('ca');setTimeout(()=>el.classList.remove('ca'),500)}}
+
+function updateStats(){
+  const cap=cfg.capital||10000,wins=trades.filter(t=>t.result==='WIN'),loss=trades.filter(t=>t.result==='LOSS');
+  const pnl=trades.reduce((s,t)=>s+(t.pnl||0),0),wr=trades.length?wins.length/trades.length*100:0;
+  const gw=wins.reduce((s,t)=>s+(t.pnl||0),0),gl=Math.abs(loss.reduce((s,t)=>s+(t.pnl||0),0));
+  const pf=gl>0?gw/gl:(gw>0?999:0),rra=trades.filter(t=>t.rr>0).map(t=>t.rr);
+  const avr=rra.length?rra.reduce((a,b)=>a+b,0)/rra.length:0;
+  const best=trades.length?trades.reduce((a,b)=>(a.pnl||0)>(b.pnl||0)?a:b):null;
+  const wrst=trades.length?trades.reduce((a,b)=>(a.pnl||0)<(b.pnl||0)?a:b):null;
+  const days=new Set(trades.map(t=>t.date)).size;
+  // HUD
+  const hp=document.getElementById('h_pnl');hp.textContent=fmt(pnl);hp.style.color=pnl>0?'var(--green)':pnl<0?'var(--red)':'var(--cyan)';
+  document.getElementById('h_wr').textContent=wr.toFixed(1)+'%';document.getElementById('h_tr').textContent=trades.length;
+  // Cards
+  setV('s_pnl',fmt(pnl),pnl>0?'pos':pnl<0?'neg':'cy');document.getElementById('s_pnl_p').textContent='/ '+(pnl/cap*100).toFixed(2)+'% dari modal';
+  setV('s_wr',wr.toFixed(1)+'%','pos');document.getElementById('wrbar').style.width=wr+'%';document.getElementById('s_wl').textContent=wins.length+'W / '+loss.length+'L';
+  setV('s_tr',trades.length,'cy');document.getElementById('s_dy').textContent=days+' hari aktif';
+  setV('s_mc',fmt(cap+pnl),'cy');document.getElementById('s_mc_l').textContent='modal awal '+fmt(cap);
+  setV('s_best',best?fmt(best.pnl):'$0.00','pos');document.getElementById('s_bestp').textContent=best?best.pair:'—';
+  setV('s_wrst',wrst?fmt(wrst.pnl):'$0.00','neg');document.getElementById('s_wrstp').textContent=wrst?wrst.pair:'—';
+  setV('s_rr',avr.toFixed(2),'cy');setV('s_pf',pf>100?'∞':pf.toFixed(2),'cy');
+}
+
+function renderPairs(){
+  const byP={};trades.forEach(t=>{if(!byP[t.pair])byP[t.pair]={pair:t.pair,pnl:0,count:0};byP[t.pair].pnl+=t.pnl||0;byP[t.pair].count++});
+  const sorted=Object.values(byP).sort((a,b)=>b.pnl-a.pnl).slice(0,7);
+  const el=document.getElementById('pairsList');
+  if(!sorted.length){el.innerHTML='<div class="tm" style="font-size:.68rem">Belum ada data...</div>';return}
+  el.innerHTML=sorted.map(p=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(0,245,255,.05)"><div style="display:flex;align-items:center;gap:9px"><span style="font-family:Orbitron,sans-serif;font-size:.66rem;color:var(--cyan)">${p.pair}</span><span style="font-size:.56rem;color:var(--muted)">${p.count}x</span></div><span style="font-family:Orbitron,sans-serif;font-size:.72rem;font-weight:700;color:${p.pnl>=0?'var(--green)':'var(--red)'}">${fmt(p.pnl)}</span></div>`).join('');
+}
+
+function renderTable(){
+  const rows=getFiltered(),tbody=document.getElementById('tBody');
+  document.getElementById('tCount').textContent=rows.length+' RECORDS';
+  const eMap={Calm:'😌',Confident:'💪',FOMO:'😰',Greedy:'😈',Fear:'😨',Revenge:'🔥'};
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="15"><div class="empty"><span class="empty-ico">◈</span><span class="empty-txt">NO TRADE DATA${filt!=='all'?' FOR THIS FILTER':''}</span></div></td></tr>`;return}
+  tbody.innerHTML=rows.map((t,i)=>`<tr ondblclick="editTrade('${t.id}')"><td class="tm">${rows.length-i}</td><td class="tm">${t.date}</td><td><span class="b-pair">${t.pair}</span></td><td><span class="badge ${t.direction==='LONG'?'b-lg':'b-sh'}">${t.direction}</span></td><td class="tm">${t.leverage?t.leverage+'X':'—'}</td><td class="tm">${t.entry?t.entry.toLocaleString():'—'}</td><td class="tm">${t.exit?t.exit.toLocaleString():'—'}</td><td class="tm">${t.size||'—'}</td><td class="${t.pnl>=0?'pp':'np'}">${fmt(t.pnl)}</td><td class="tm">${t.rr?t.rr+'R':'—'}</td><td><span class="badge ${t.result==='WIN'?'b-w':t.result==='LOSS'?'b-l':'b-be'}">${t.result}</span></td><td class="tm">${eMap[t.emotion]||''} ${t.emotion||'—'}</td><td style="font-size:.6rem;color:var(--muted);max-width:110px;overflow:hidden;text-overflow:ellipsis">${(t.setup||[]).join(', ')||'—'}</td><td style="font-size:.62rem;color:var(--muted);max-width:140px;overflow:hidden;text-overflow:ellipsis" title="${t.notes||''}">${t.notes?t.notes.substring(0,30)+(t.notes.length>30?'…':''):'—'}</td><td><button class="abt" onclick="editTrade('${t.id}')">✎</button><button class="abt del" onclick="deleteTrade('${t.id}')">✕</button></td></tr>`).join('');
+}
+
+/* ─── CHART ─── */
+function drawChart(){
+  const canvas=document.getElementById('equityChart'),ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1,W=canvas.parentElement.clientWidth-38,H=190;
+  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.scale(dpr,dpr);ctx.clearRect(0,0,W,H);
+  if(!trades.length){ctx.fillStyle='rgba(0,245,255,.2)';ctx.font="12px 'Share Tech Mono',monospace";ctx.textAlign='center';ctx.fillText('// NO EQUITY DATA — ADD TRADES',W/2,H/2);document.getElementById('crange').textContent='NO DATA';return}
+  const cap=cfg.capital||10000,sorted=[...trades].sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let eq=cap;const pts=[{d:'START',v:eq}];const byD={};
+  sorted.forEach(t=>{byD[t.date]=(byD[t.date]||0)+(t.pnl||0)});
+  Object.keys(byD).sort().forEach(d=>{eq+=byD[d];pts.push({d,v:eq})});
+  const vals=pts.map(p=>p.v),minV=Math.min(...vals),maxV=Math.max(...vals),range=maxV-minV||1;
+  const pad={l:8,r:8,t:20,b:26},cw=W-pad.l-pad.r,ch=H-pad.t-pad.b;
+  const gx=i=>pad.l+(i/(pts.length-1))*cw,gy=v=>pad.t+ch-((v-minV)/range)*ch;
+  const isP=eq>=cap,lc=isP?'#00ff9f':'#ff2d55',glc=isP?'rgba(0,255,159,.28)':'rgba(255,45,85,.28)';
+  // Grid
+  for(let i=0;i<=4;i++){const y=pad.t+(ch/4)*i;ctx.beginPath();ctx.setLineDash([4,8]);ctx.strokeStyle='rgba(0,245,255,.055)';ctx.lineWidth=1;ctx.moveTo(pad.l,y);ctx.lineTo(W-pad.r,y);ctx.stroke()}ctx.setLineDash([]);
+  // Baseline
+  const by=gy(cap);ctx.beginPath();ctx.setLineDash([5,4]);ctx.strokeStyle='rgba(255,230,0,.2)';ctx.lineWidth=1;ctx.moveTo(pad.l,by);ctx.lineTo(W-pad.r,by);ctx.stroke();ctx.setLineDash([]);
+  // Fill
+  const gr=ctx.createLinearGradient(0,pad.t,0,H);gr.addColorStop(0,lc+'3a');gr.addColorStop(.75,lc+'0d');gr.addColorStop(1,lc+'00');
+  ctx.beginPath();ctx.moveTo(gx(0),gy(pts[0].v));
+  for(let i=1;i<pts.length;i++){const cx=(gx(i-1)+gx(i))/2;ctx.bezierCurveTo(cx,gy(pts[i-1].v),cx,gy(pts[i].v),gx(i),gy(pts[i].v))}
+  ctx.lineTo(gx(pts.length-1),H-pad.b);ctx.lineTo(gx(0),H-pad.b);ctx.closePath();ctx.fillStyle=gr;ctx.fill();
+  // Glow line
+  ctx.save();ctx.shadowBlur=14;ctx.shadowColor=glc;ctx.beginPath();ctx.moveTo(gx(0),gy(pts[0].v));
+  for(let i=1;i<pts.length;i++){const cx=(gx(i-1)+gx(i))/2;ctx.bezierCurveTo(cx,gy(pts[i-1].v),cx,gy(pts[i].v),gx(i),gy(pts[i].v))}
+  ctx.strokeStyle=lc;ctx.lineWidth=2.5;ctx.stroke();ctx.restore();
+  // Dots
+  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(gx(i),gy(p.v),i===0||i===pts.length-1?4:2,0,Math.PI*2);ctx.fillStyle=lc;ctx.fill();if(i===pts.length-1){ctx.beginPath();ctx.arc(gx(i),gy(p.v),8,0,Math.PI*2);ctx.strokeStyle=lc+'40';ctx.lineWidth=1;ctx.stroke()}});
+  // Labels
+  ctx.fillStyle='rgba(0,245,255,.28)';ctx.font="9px 'Share Tech Mono',monospace";ctx.textAlign='right';ctx.fillText(fmt(maxV),W-pad.r,pad.t+9);ctx.fillText(fmt(minV),W-pad.r,H-pad.b-3);
+  document.getElementById('crange').textContent=sorted[0]?.date+' → '+sorted[sorted.length-1]?.date;
+  document.getElementById('cHigh').textContent='HIGH: '+fmt(maxV);document.getElementById('cLow').textContent='LOW: '+fmt(minV);
+}
+
+/* ─── JOURNAL ─── */
+function saveJournal(){journal=document.getElementById('jNotes').value;save();showToast('JOURNAL SAVED ✓','ok')}
+
+/* ─── EXPORT ─── */
+function exportCSV(){
+  if(!trades.length){showToast('NO DATA TO EXPORT','err');return}
+  const h=['Date','Pair','Direction','Leverage','Entry','Exit','Size','P&L','Risk','RR','Result','Emotion','Setup','Notes'];
+  const r=trades.map(t=>[t.date,t.pair,t.direction,t.leverage,t.entry,t.exit,t.size,t.pnl,t.risk,t.rr,t.result,t.emotion,(t.setup||[]).join('|'),(t.notes||'').replace(/,/g,' ')]);
+  const csv=[h,...r].map(x=>x.join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`nexus-journal-${new Date().toISOString().split('T')[0]}.csv`;a.click();
+  showToast('CSV EXPORTED ✓','ok');
+}
+
+/* ─── RESET ─── */
+function openReset(){document.getElementById('rstModal').classList.add('open')}
+function doReset(){trades=[];journal='';save();render();drawChart();document.getElementById('jNotes').value='';document.getElementById('rstModal').classList.remove('open');showToast('SYSTEM WIPED','err')}
+
+/* ─── TOAST ─── */
+let ttimer;
+function showToast(msg,type='ok'){const el=document.getElementById('toast');el.textContent=msg;el.className='toast '+type+' show';clearTimeout(ttimer);ttimer=setTimeout(()=>el.classList.remove('show'),2800)}
+
+window.addEventListener('resize',drawChart);
+</script>
+</body>
+</html>
